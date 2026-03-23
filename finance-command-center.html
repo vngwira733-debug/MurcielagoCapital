@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>APEX — Personal Finance Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg0: #0e0e10;
+    --bg1: #141416;
+    --bg2: #1a1a1d;
+    --bg3: #222226;
+    --bg4: #2a2a2f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text1: #f0f0ee;
+    --text2: #a0a09c;
+    --text3: #606060;
+    --gold: #c9a84c;
+    --gold2: #e8c97a;
+    --gold-dim: rgba(201,168,76,0.12);
+    --green: #3ecf8e;
+    --green-dim: rgba(62,207,142,0.1);
+    --red: #e05858;
+    --red-dim: rgba(224,88,88,0.1);
+    --blue: #5b9cf6;
+    --blue-dim: rgba(91,156,246,0.1);
+    --purple: #9b7ff4;
+    --amber: #f0b429;
+    --teal: #2dd4bf;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --ff-serif: 'Instrument Serif', Georgia, serif;
+    --ff-sans: 'DM Sans', system-ui, sans-serif;
+    --ff-mono: 'DM Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body {
+    background: var(--bg0);
+    color: var(--text1);
+    font-family: var(--ff-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* LAYOUT */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 220px; min-height: 100vh;
+    background: var(--bg1);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; bottom: 0;
+    z-index: 100;
+  }
+  .main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    height: 60px;
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 28px;
+    gap: 16px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .content { padding: 28px; flex: 1; }
+  /* SIDEBAR */
+  .sidebar-logo {
+    padding: 22px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-text {
+    font-family: var(--ff-serif);
+    font-size: 22px;
+    color: var(--gold2);
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .logo-sub {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .nav { padding: 16px 10px; flex: 1; }
+  .nav-section-label {
+    font-size: 10px; color: var(--text3);
+    letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 8px 10px 6px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 8px;
+    cursor: pointer; color: var(--text2);
+    font-size: 13px; font-weight: 400;
+    transition: all 0.15s; margin-bottom: 2px;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text1); }
+  .nav-item.active { background: var(--gold-dim); color: var(--gold2); }
+  .nav-item .nav-icon { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+  .nav-item.active .nav-icon { opacity: 1; }
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .user-pill {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #c9a84c, #7c5c1a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #fff; flex-shrink: 0;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 12px; font-weight: 500; color: var(--text1); }
+  .user-tier { font-size: 10px; color: var(--gold); letter-spacing: 0.05em; }
+  /* TOPBAR */
+  .topbar-title { font-family: var(--ff-serif); font-size: 18px; color: var(--text1); flex: 1; }
+  .topbar-date { font-size: 12px; color: var(--text3); font-family: var(--ff-mono); }
+  .topbar-badge {
+    background: var(--gold-dim); color: var(--gold2);
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    border: 1px solid rgba(201,168,76,0.2);
+  }
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+  .card-sm { padding: 16px; }
+  .card-title {
+    font-size: 11px; color: var(--text3);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  /* METRIC CARDS */
+  .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .metric-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .metric-label { font-size: 11px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+  .metric-value { font-size: 22px; font-weight: 500; color: var(--text1); font-family: var(--ff-mono); }
+  .metric-delta {
+    font-size: 12px; margin-top: 4px; font-family: var(--ff-mono);
+  }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .neutral { color: var(--text3); }
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; }
+  .mb { margin-bottom: 14px; }
+  /* CHART CONTAINERS */
+  .chart-wrap { position: relative; width: 100%; }
+  .h200 { height: 200px; }
+  .h260 { height: 260px; }
+  .h300 { height: 300px; }
+  .h180 { height: 180px; }
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-size: 10px; color: var(--text3);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    text-align: left; padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 11px 12px; font-size: 13px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg3); }
+  .badge {
+    display: inline-block; padding: 3px 8px;
+    border-radius: 4px; font-size: 11px; font-family: var(--ff-mono);
+  }
+  .badge-green { background: var(--green-dim); color: var(--green); }
+  .badge-red { background: var(--red-dim); color: var(--red); }
+  .badge-blue { background: var(--blue-dim); color: var(--blue); }
+  .badge-gold { background: var(--gold-dim); color: var(--gold2); }
+  .badge-gray { background: var(--bg4); color: var(--text2); }
+  /* TABS */
+  .tab-bar {
+    display: flex; gap: 4px;
+    background: var(--bg3); border-radius: 8px;
+    padding: 4px; margin-bottom: 18px;
+  }
+  .tab-btn {
+    flex: 1; padding: 7px 12px;
+    border-radius: 6px; border: none; cursor: pointer;
+    font-size: 12px; font-family: var(--ff-sans);
+    background: transparent; color: var(--text2);
+    transition: all 0.15s;
+  }
+  .tab-btn.active { background: var(--bg1); color: var(--text1); }
+  /* RISK CALCULATOR */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 11px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; }
+  .form-input {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 10px 12px;
+    color: var(--text1); font-family: var(--ff-mono); font-size: 13px;
+    outline: none; transition: border 0.15s; width: 100%;
+  }
+  .form-input:focus { border-color: var(--gold); }
+  .form-select {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 10px 12px;
+    color: var(--text1); font-family: var(--ff-sans); font-size: 13px;
+    outline: none; cursor: pointer; width: 100%;
+  }
+  .calc-btn {
+    width: 100%; padding: 12px;
+    background: var(--gold); color: #0e0e10;
+    border: none; border-radius: 8px; cursor: pointer;
+    font-family: var(--ff-sans); font-size: 13px; font-weight: 600;
+    letter-spacing: 0.04em; margin-top: 4px;
+    transition: background 0.15s;
+  }
+  .calc-btn:hover { background: var(--gold2); }
+  .result-block {
+    background: var(--bg3); border-radius: 10px;
+    padding: 18px; margin-top: 16px;
+    border: 1px solid var(--border);
+  }
+  .result-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-key { color: var(--text2); }
+  .result-val { font-family: var(--ff-mono); font-weight: 500; color: var(--text1); }
+  /* HEALTH SCORE */
+  .health-ring { text-align: center; padding: 20px 0; }
+  .score-num { font-size: 56px; font-family: var(--ff-serif); color: var(--gold2); line-height: 1; }
+  .score-label { font-size: 11px; color: var(--text3); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 6px; }
+  .health-bar-row { margin-bottom: 12px; }
+  .health-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+  .bar-track { background: var(--bg4); border-radius: 4px; height: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+  /* AI ADVISOR */
+  .ai-prompt-wrap { display: flex; gap: 10px; margin-bottom: 18px; }
+  .ai-input {
+    flex: 1; background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 12px 14px;
+    color: var(--text1); font-family: var(--ff-sans); font-size: 13px;
+    outline: none; resize: none;
+  }
+  .ai-input:focus { border-color: var(--gold); }
+  .ai-send-btn {
+    padding: 12px 20px; background: var(--gold);
+    color: #0e0e10; border: none; border-radius: 8px;
+    cursor: pointer; font-family: var(--ff-sans);
+    font-size: 13px; font-weight: 600; align-self: flex-end;
+    transition: background 0.15s; white-space: nowrap;
+  }
+  .ai-send-btn:hover { background: var(--gold2); }
+  .ai-response {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 10px 10px 0; padding: 16px 18px;
+    font-size: 13px; line-height: 1.75; color: var(--text1);
+    min-height: 100px;
+  }
+  .ai-loading { color: var(--text3); font-style: italic; }
+  .ai-tag {
+    display: inline-block; padding: 2px 8px;
+    background: var(--gold-dim); color: var(--gold2);
+    border-radius: 4px; font-size: 11px; margin-right: 6px;
+  }
+  /* ALLOCATION ITEMS */
+  .alloc-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .alloc-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .alloc-name { flex: 1; font-size: 13px; color: var(--text2); }
+  .alloc-pct { font-family: var(--ff-mono); font-size: 13px; color: var(--text1); }
+  /* ACCOUNTS */
+  .account-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .account-row:last-child { border-bottom: none; }
+  .account-icon {
+    width: 38px; height: 38px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .account-info { flex: 1; }
+  .account-name { font-size: 13px; font-weight: 500; color: var(--text1); }
+  .account-type { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .account-value { text-align: right; }
+  .account-amount { font-family: var(--ff-mono); font-size: 14px; font-weight: 500; }
+  .account-change { font-size: 11px; font-family: var(--ff-mono); margin-top: 2px; }
+  /* RISK LEVEL */
+  .risk-gauge { position: relative; width: 100%; height: 14px; background: var(--bg4); border-radius: 7px; overflow: hidden; margin: 12px 0; }
+  .risk-fill { height: 100%; border-radius: 7px; transition: width 0.6s; }
+  .risk-low { background: var(--green); }
+  .risk-medium { background: var(--amber); }
+  .risk-high { background: var(--red); }
+  /* SUGGESTION CHIP */
+  .suggestion-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 6px; padding: 6px 12px;
+    font-size: 12px; color: var(--text2); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip:hover { background: var(--bg4); color: var(--gold2); border-color: var(--gold); }
+  /* ANALYTICS */
+  .stat-card { background: var(--bg3); border-radius: 10px; padding: 14px; text-align: center; }
+  .stat-num { font-size: 20px; font-family: var(--ff-mono); font-weight: 500; margin-bottom: 4px; }
+  .stat-lbl { font-size: 11px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; }
+  /* SECTION HEADER */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--text1); }
+  .section-action { font-size: 12px; color: var(--gold); cursor: pointer; }
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+  /* GOAL */
+  .goal-item { margin-bottom: 16px; }
+  .goal-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .goal-name { font-size: 13px; color: var(--text1); }
+  .goal-amt { font-family: var(--ff-mono); font-size: 12px; color: var(--text2); }
+  /* RESPONSIVE hint */
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-family: var(--ff-serif); font-size: 26px; color: var(--text1); }
+  .page-header p { font-size: 13px; color: var(--text3); margin-top: 4px; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .page.active { animation: fadeIn 0.2s ease; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .pulsing { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+<div class="app">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-text">APEX</div>
+    <div class="logo-sub">Financial Command Center</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section-label">Overview</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.2"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('portfolio',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 12L6 7L9 10L13 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="4" r="1.5" fill="currentColor"/></svg>
+      Portfolio
+    </div>
+    <div class="nav-item" onclick="showPage('accounts',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 4V3a1 1 0 011-1h6a1 1 0 011 1v1" stroke="currentColor" stroke-width="1.2"/><path d="M1 8h14" stroke="currentColor" stroke-width="1.2"/></svg>
+      Accounts
+    </div>
+    <div class="nav-section-label" style="margin-top:8px;">Analysis</div>
+    <div class="nav-item" onclick="showPage('analytics',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="10" width="3" height="4" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="6.5" y="6" width="3" height="8" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="11" y="2" width="3" height="12" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+      Analytics
+    </div>
+    <div class="nav-item" onclick="showPage('risk',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 2L2 13h12L8 2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 6v3M8 11v.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Risk Calculator
+    </div>
+    <div class="nav-item" onclick="showPage('health',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 14S2 10 2 5.5A3.5 3.5 0 018 3a3.5 3.5 0 016 2.5C14 10 8 14 8 14z" stroke="currentColor" stroke-width="1.2"/></svg>
+      Health Score
+    </div>
+    <div class="nav-section-label" style="margin-top:8px;">Intelligence</div>
+    <div class="nav-item" onclick="showPage('advisor',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v4M8 11v.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      AI Advisor
+    </div>
+    <div class="nav-item" onclick="showPage('goals',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Goals
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-pill">
+      <div class="avatar">JM</div>
+      <div class="user-info">
+        <div class="user-name">J. Mwale</div>
+        <div class="user-tier">PREMIUM</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-date" id="topbar-date"></div>
+    <div class="topbar-badge">Live Data Mode</div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="metric-grid">
+        <div class="metric-card">
+          <div class="metric-label">Net Worth</div>
+          <div class="metric-value">$284,670</div>
+          <div class="metric-delta up">▲ +$4,320 this month</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Total P&L (YTD)</div>
+          <div class="metric-value">$18,430</div>
+          <div class="metric-delta up">▲ +6.92% return</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Open Positions</div>
+          <div class="metric-value">12</div>
+          <div class="metric-delta neutral">Across 6 markets</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Portfolio Risk</div>
+          <div class="metric-value" style="color:var(--amber)">Medium</div>
+          <div class="metric-delta neutral">Drawdown: 3.2%</div>
+        </div>
+      </div>
+
+      <div class="grid-2-1 mb">
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">Net Worth — Equity Curve</div>
+            <div style="display:flex;gap:8px;">
+              <button class="tab-btn active" onclick="setEquityCurve('1M',this)" style="flex:none;padding:5px 10px;">1M</button>
+              <button class="tab-btn" onclick="setEquityCurve('3M',this)" style="flex:none;padding:5px 10px;">3M</button>
+              <button class="tab-btn" onclick="setEquityCurve('1Y',this)" style="flex:none;padding:5px 10px;">1Y</button>
+            </div>
+          </div>
+          <div class="chart-wrap h260"><canvas id="equityChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px;">Asset Allocation</div>
+          <div class="chart-wrap h180"><canvas id="allocChart"></canvas></div>
+          <div style="margin-top:14px;">
+            <div class="alloc-item"><div class="alloc-dot" style="background:#5b9cf6"></div><div class="alloc-name">Stocks/Equity</div><div class="alloc-pct">34%</div></div>
+            <div class="alloc-item"><div class="alloc-dot" style="background:#3ecf8e"></div><div class="alloc-name">Savings</div><div class="alloc-pct">22%</div></div>
+            <div class="alloc-item"><div class="alloc-dot" style="background:#9b7ff4"></div><div class="alloc-name">Crypto</div><div class="alloc-pct">16%</div></div>
+            <div class="alloc-item"><div class="alloc-dot" style="background:#c9a84c"></div><div class="alloc-name">Forex</div><div class="alloc-pct">14%</div></div>
+            <div class="alloc-item"><div class="alloc-dot" style="background:#f0b429"></div><div class="alloc-name">Metals/Commodities</div><div class="alloc-pct">10%</div></div>
+            <div class="alloc-item"><div class="alloc-dot" style="background:#e05858"></div><div class="alloc-name">Business</div><div class="alloc-pct">4%</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb">
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">Recent Activity</div>
+            <div class="section-action">View all</div>
+          </div>
+          <table>
+            <tr><th>Asset</th><th>Type</th><th>P&L</th><th>Status</th></tr>
+            <tr><td>AAPL</td><td><span class="badge badge-blue">Stock</span></td><td class="up">+$420</td><td><span class="badge badge-green">Open</span></td></tr>
+            <tr><td>BTC/USD</td><td><span class="badge" style="background:rgba(155,127,244,0.1);color:#9b7ff4">Crypto</span></td><td class="up">+$1,240</td><td><span class="badge badge-green">Open</span></td></tr>
+            <tr><td>XAU/USD</td><td><span class="badge badge-gold">Metal</span></td><td class="down">-$180</td><td><span class="badge badge-gray">Closed</span></td></tr>
+            <tr><td>EUR/USD</td><td><span class="badge badge-gray">Forex</span></td><td class="up">+$310</td><td><span class="badge badge-green">Open</span></td></tr>
+            <tr><td>NVDA</td><td><span class="badge badge-blue">Stock</span></td><td class="up">+$890</td><td><span class="badge badge-green">Open</span></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px;">Monthly P&L</div>
+          <div class="chart-wrap h200"><canvas id="plChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PORTFOLIO ===== -->
+    <div class="page" id="page-portfolio">
+      <div class="page-header">
+        <h1>Portfolio</h1>
+        <p>All positions across trading, investment & business accounts</p>
+      </div>
+      <div class="metric-grid">
+        <div class="metric-card"><div class="metric-label">Total Invested</div><div class="metric-value">$266,240</div><div class="metric-delta up">▲ +3.8% unrealised</div></div>
+        <div class="metric-card"><div class="metric-label">Unrealised P&L</div><div class="metric-value" style="color:var(--green)">+$10,100</div><div class="metric-delta up">Active positions</div></div>
+        <div class="metric-card"><div class="metric-label">Realised P&L</div><div class="metric-value">$8,330</div><div class="metric-delta neutral">This year</div></div>
+        <div class="metric-card"><div class="metric-label">Sharpe Ratio</div><div class="metric-value">1.42</div><div class="metric-delta up">Above benchmark</div></div>
+      </div>
+      <div class="card mb">
+        <div class="section-header">
+          <div class="section-title">Equity Curve by Account</div>
+        </div>
+        <div class="chart-wrap h300"><canvas id="portfolioChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px;">All Positions</div>
+        <table>
+          <tr><th>Asset</th><th>Market</th><th>Entry</th><th>Current</th><th>Size</th><th>P&L</th><th>P&L %</th><th>Action</th></tr>
+          <tr><td><strong>AAPL</strong></td><td><span class="badge badge-blue">Stocks</span></td><td>$172.40</td><td>$189.20</td><td>50</td><td class="up">+$840</td><td class="up">+9.7%</td><td><span class="badge badge-green">Open</span></td></tr>
+          <tr><td><strong>NVDA</strong></td><td><span class="badge badge-blue">Stocks</span></td><td>$420.00</td><td>$483.80</td><td>10</td><td class="up">+$638</td><td class="up">+15.2%</td><td><span class="badge badge-green">Open</span></td></tr>
+          <tr><td><strong>BTC/USD</strong></td><td><span class="badge" style="background:rgba(155,127,244,0.1);color:#9b7ff4">Crypto</span></td><td>$61,200</td><td>$67,800</td><td>0.5</td><td class="up">+$3,300</td><td class="up">+10.8%</td><td><span class="badge badge-green">Open</span></td></tr>
+          <tr><td><strong>ETH/USD</strong></td><td><span class="badge" style="background:rgba(155,127,244,0.1);color:#9b7ff4">Crypto</span></td><td>$3,100</td><td>$2,980</td><td>2</td><td class="down">-$240</td><td class="down">-3.9%</td><td><span class="badge badge-green">Open</span></td></tr>
+          <tr><td><strong>XAU/USD</strong></td><td><span class="badge badge-gold">Metals</span></td><td>$2,180</td><td>$2,340</td><td>2</td><td class="up">+$320</td><td class="up">+7.3%</td><td><span class="badge badge-green">Open</span></td></tr>
+          <tr><td><strong>EUR/USD</strong></td><td><span class="badge badge-gray">Forex</span></td><td>1.0820</td><td>1.0965</td><td>10k</td><td class="up">+$145</td><td class="up">+1.3%</td><td><span class="badge badge-green">Open</span></td></tr>
+          <tr><td><strong>GBP/JPY</strong></td><td><span class="badge badge-gray">Forex</span></td><td>188.40</td><td>186.20</td><td>5k</td><td class="down">-$74</td><td class="down">-1.2%</td><td><span class="badge badge-green">Open</span></td></tr>
+          <tr><td><strong>WTI Crude</strong></td><td><span class="badge" style="background:rgba(240,180,41,0.1);color:#f0b429">Commodity</span></td><td>$78.40</td><td>$81.20</td><td>100 bbl</td><td class="up">+$280</td><td class="up">+3.6%</td><td><span class="badge badge-green">Open</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== ACCOUNTS ===== -->
+    <div class="page" id="page-accounts">
+      <div class="page-header">
+        <h1>Accounts</h1>
+        <p>All your linked financial accounts in one place</p>
+      </div>
+      <div class="grid-2 mb">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Trading Accounts</div>
+          <div class="account-row">
+            <div class="account-icon" style="background:rgba(91,156,246,0.1)">📈</div>
+            <div class="account-info"><div class="account-name">Stock Trading — MT5</div><div class="account-type">Equity / Options</div></div>
+            <div class="account-value"><div class="account-amount" style="color:var(--text1)">$48,240</div><div class="account-change up">+2.4%</div></div>
+          </div>
+          <div class="account-row">
+            <div class="account-icon" style="background:rgba(201,168,76,0.1)">💱</div>
+            <div class="account-info"><div class="account-name">Forex — IC Markets</div><div class="account-type">Forex / CFDs</div></div>
+            <div class="account-value"><div class="account-amount" style="color:var(--text1)">$22,180</div><div class="account-change up">+1.1%</div></div>
+          </div>
+          <div class="account-row">
+            <div class="account-icon" style="background:rgba(155,127,244,0.1)">₿</div>
+            <div class="account-info"><div class="account-name">Crypto — Binance</div><div class="account-type">Spot + Futures</div></div>
+            <div class="account-value"><div class="account-amount" style="color:var(--text1)">$38,900</div><div class="account-change up">+5.8%</div></div>
+          </div>
+          <div class="account-row">
+            <div class="account-icon" style="background:rgba(240,180,41,0.1)">🥇</div>
+            <div class="account-info"><div class="account-name">Metals — FXTM</div><div class="account-type">Gold, Silver, Platinum</div></div>
+            <div class="account-value"><div class="account-amount" style="color:var(--text1)">$18,560</div><div class="account-change down">-0.8%</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Personal & Business</div>
+          <div class="account-row">
+            <div class="account-icon" style="background:rgba(62,207,142,0.1)">🏦</div>
+            <div class="account-info"><div class="account-name">Savings — ZANACO</div><div class="account-type">Personal Savings</div></div>
+            <div class="account-value"><div class="account-amount" style="color:var(--text1)">$62,400</div><div class="account-change neutral">+0.3% p.a.</div></div>
+          </div>
+          <div class="account-row">
+            <div class="account-icon" style="background:rgba(62,207,142,0.1)">📊</div>
+            <div class="account-info"><div class="account-name">Investment — Unit Trust</div><div class="account-type">Managed Fund</div></div>
+            <div class="account-value"><div class="account-amount" style="color:var(--text1)">$44,100</div><div class="account-change up">+4.2%</div></div>
+          </div>
+          <div class="account-row">
+            <div class="account-icon" style="background:rgba(224,88,88,0.1)">🏢</div>
+            <div class="account-info"><div class="account-name">Business — Op Account</div><div class="account-type">Company Operating</div></div>
+            <div class="account-value"><div class="account-amount" style="color:var(--text1)">$29,700</div><div class="account-change up">+8.1%</div></div>
+          </div>
+          <div class="account-row">
+            <div class="account-icon" style="background:rgba(45,212,191,0.1)">🌐</div>
+            <div class="account-info"><div class="account-name">Business — FX Reserve</div><div class="account-type">USD / ZAR Reserve</div></div>
+            <div class="account-value"><div class="account-amount" style="color:var(--text1)">$20,590</div><div class="account-change neutral">Stable</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px;">Account Balance History</div>
+        <div class="chart-wrap h260"><canvas id="accountsChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ===== ANALYTICS ===== -->
+    <div class="page" id="page-analytics">
+      <div class="page-header">
+        <h1>Analytics</h1>
+        <p>Deep performance analysis across all markets</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+        <div class="stat-card"><div class="stat-num up">68.4%</div><div class="stat-lbl">Win Rate</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--blue)">2.4</div><div class="stat-lbl">Avg R:R</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--amber)">3.2%</div><div class="stat-lbl">Max Drawdown</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--purple)">1.42</div><div class="stat-lbl">Sharpe Ratio</div></div>
+      </div>
+      <div class="grid-2 mb">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px;">Performance by Market</div>
+          <div class="chart-wrap h260"><canvas id="perfByMarket"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px;">Monthly Return Distribution</div>
+          <div class="chart-wrap h260"><canvas id="returnDist"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px;">Drawdown Chart</div>
+        <div class="chart-wrap h200"><canvas id="drawdownChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ===== RISK CALCULATOR ===== -->
+    <div class="page" id="page-risk">
+      <div class="page-header">
+        <h1>Risk Calculator</h1>
+        <p>Precise position sizing for every financial market</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Position Size Calculator</div>
+          <div class="form-row">
+            <div class="form-group">
+              <div class="form-label">Market Type</div>
+              <select class="form-select" id="risk-market" onchange="updateRiskInputs()">
+                <option value="forex">Forex</option>
+                <option value="stocks">Stocks / Equity</option>
+                <option value="crypto">Cryptocurrency</option>
+                <option value="metals">Metals (Gold/Silver)</option>
+                <option value="commodities">Commodities</option>
+                <option value="indices">Indices</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <div class="form-label">Account Currency</div>
+              <select class="form-select" id="risk-currency">
+                <option>USD</option><option>ZMW</option><option>ZAR</option><option>EUR</option><option>GBP</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <div class="form-label">Account Balance</div>
+              <input class="form-input" type="number" id="risk-balance" value="10000" placeholder="10000"/>
+            </div>
+            <div class="form-group">
+              <div class="form-label">Risk Per Trade (%)</div>
+              <input class="form-input" type="number" id="risk-pct" value="1" placeholder="1" step="0.1"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <div class="form-label">Entry Price</div>
+              <input class="form-input" type="number" id="risk-entry" value="1.0850" placeholder="1.0850"/>
+            </div>
+            <div class="form-group">
+              <div class="form-label">Stop Loss Price</div>
+              <input class="form-input" type="number" id="risk-stop" value="1.0820" placeholder="1.0820"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <div class="form-label">Take Profit Price</div>
+              <input class="form-input" type="number" id="risk-tp" value="1.0920" placeholder="1.0920"/>
+            </div>
+            <div class="form-group" id="leverage-group">
+              <div class="form-label">Leverage</div>
+              <select class="form-select" id="risk-leverage">
+                <option value="1">1:1 (No Leverage)</option>
+                <option value="10">1:10</option>
+                <option value="30">1:30</option>
+                <option value="50">1:50</option>
+                <option value="100">1:100</option>
+                <option value="200">1:200</option>
+                <option value="500">1:500</option>
+              </select>
+            </div>
+          </div>
+          <button class="calc-btn" onclick="calculateRisk()">Calculate Position Size</button>
+          <div class="result-block" id="risk-results" style="display:none;">
+            <div class="result-row"><span class="result-key">Risk Amount</span><span class="result-val" id="res-risk-amt">—</span></div>
+            <div class="result-row"><span class="result-key">Position Size</span><span class="result-val" id="res-pos-size">—</span></div>
+            <div class="result-row"><span class="result-key">Stop Loss (pips/pts)</span><span class="result-val" id="res-sl-pips">—</span></div>
+            <div class="result-row"><span class="result-key">Take Profit (pips/pts)</span><span class="result-val" id="res-tp-pips">—</span></div>
+            <div class="result-row"><span class="result-key">Risk : Reward</span><span class="result-val" id="res-rr">—</span></div>
+            <div class="result-row"><span class="result-key">Potential Profit</span><span class="result-val" id="res-profit" style="color:var(--green)">—</span></div>
+            <div class="result-row"><span class="result-key">Margin Required</span><span class="result-val" id="res-margin">—</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="card mb">
+            <div class="section-title" style="margin-bottom:14px;">Risk Visualiser</div>
+            <div class="chart-wrap h200"><canvas id="riskChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:14px;">Risk Rules</div>
+            <div class="health-bar-row">
+              <div class="health-bar-label"><span>Max Single Trade Risk</span><span style="color:var(--green)">1% ✓</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:20%;background:var(--green)"></div></div>
+            </div>
+            <div class="health-bar-row">
+              <div class="health-bar-label"><span>Daily Loss Limit</span><span style="color:var(--amber)">3.2% / 5%</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:64%;background:var(--amber)"></div></div>
+            </div>
+            <div class="health-bar-row">
+              <div class="health-bar-label"><span>Weekly Drawdown</span><span style="color:var(--green)">2.1% / 10%</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:21%;background:var(--green)"></div></div>
+            </div>
+            <div class="health-bar-row">
+              <div class="health-bar-label"><span>Portfolio Correlation Risk</span><span style="color:var(--amber)">Medium</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--amber)"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== HEALTH SCORE ===== -->
+    <div class="page" id="page-health">
+      <div class="page-header"><h1>Portfolio Health Score</h1><p>Holistic assessment of your financial position</p></div>
+      <div class="grid-2 mb">
+        <div class="card" style="text-align:center;padding:32px;">
+          <div class="score-num">74</div>
+          <div class="score-label">Overall Health Score</div>
+          <div style="margin-top:16px;font-size:13px;color:var(--text2);line-height:1.7;">Your portfolio is in <strong style="color:var(--amber)">Good</strong> health. Strong diversification and risk control, but crypto exposure and forex correlation are elevated.</div>
+          <div style="margin-top:20px;display:flex;justify-content:center;gap:20px;">
+            <div><div style="font-size:18px;font-family:var(--ff-mono);color:var(--green)">A-</div><div style="font-size:11px;color:var(--text3)">Diversification</div></div>
+            <div><div style="font-size:18px;font-family:var(--ff-mono);color:var(--green)">B+</div><div style="font-size:11px;color:var(--text3)">Risk Control</div></div>
+            <div><div style="font-size:18px;font-family:var(--ff-mono);color:var(--amber)">B-</div><div style="font-size:11px;color:var(--text3)">Liquidity</div></div>
+            <div><div style="font-size:18px;font-family:var(--ff-mono);color:var(--amber)">C+</div><div style="font-size:11px;color:var(--text3)">Volatility</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Health Metrics</div>
+          <div class="health-bar-row"><div class="health-bar-label"><span>Diversification</span><span style="color:var(--green)">88/100</span></div><div class="bar-track"><div class="bar-fill" style="width:88%;background:var(--green)"></div></div></div>
+          <div class="health-bar-row"><div class="health-bar-label"><span>Risk-Adjusted Return</span><span style="color:var(--green)">76/100</span></div><div class="bar-track"><div class="bar-fill" style="width:76%;background:var(--green)"></div></div></div>
+          <div class="health-bar-row"><div class="health-bar-label"><span>Liquidity</span><span style="color:var(--amber)">61/100</span></div><div class="bar-track"><div class="bar-fill" style="width:61%;background:var(--amber)"></div></div></div>
+          <div class="health-bar-row"><div class="health-bar-label"><span>Drawdown Control</span><span style="color:var(--green)">82/100</span></div><div class="bar-track"><div class="bar-fill" style="width:82%;background:var(--green)"></div></div></div>
+          <div class="health-bar-row"><div class="health-bar-label"><span>Volatility Exposure</span><span style="color:var(--amber)">58/100</span></div><div class="bar-track"><div class="bar-fill" style="width:58%;background:var(--amber)"></div></div></div>
+          <div class="health-bar-row"><div class="health-bar-label"><span>Correlation Risk</span><span style="color:var(--amber)">54/100</span></div><div class="bar-track"><div class="bar-fill" style="width:54%;background:var(--amber)"></div></div></div>
+          <div class="health-bar-row"><div class="health-bar-label"><span>Cash Reserve</span><span style="color:var(--red)">42/100</span></div><div class="bar-track"><div class="bar-fill" style="width:42%;background:var(--red)"></div></div></div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card" style="border-left:3px solid var(--green)">
+          <div style="font-size:11px;color:var(--green);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Strengths</div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.7;">
+            ✓ Good spread across 6 asset classes<br>
+            ✓ Win rate above 65%<br>
+            ✓ Sharpe ratio above 1.0<br>
+            ✓ Max drawdown under 5%
+          </div>
+        </div>
+        <div class="card" style="border-left:3px solid var(--amber)">
+          <div style="font-size:11px;color:var(--amber);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Warnings</div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.7;">
+            ⚠ Crypto at 16% — above recommended 10%<br>
+            ⚠ BTC and ETH highly correlated<br>
+            ⚠ Cash reserve below 15%<br>
+            ⚠ Forex leverage exposure moderate
+          </div>
+        </div>
+        <div class="card" style="border-left:3px solid var(--blue)">
+          <div style="font-size:11px;color:var(--blue);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Recommendations</div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.7;">
+            → Reduce crypto to 10–12%<br>
+            → Increase cash/savings buffer<br>
+            → Consider adding bonds/T-bills<br>
+            → Review GBP/JPY position sizing
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== AI ADVISOR ===== -->
+    <div class="page" id="page-advisor">
+      <div class="page-header"><h1>AI Financial Advisor</h1><p>Ask about any investment decision — get real-world context & risk analysis</p></div>
+      <div class="card mb">
+        <div class="section-title" style="margin-bottom:12px;">Quick Prompts</div>
+        <div class="suggestion-chips">
+          <div class="chip" onclick="setAdvisorPrompt('Should I increase my gold allocation given current inflation?')">Gold & inflation outlook</div>
+          <div class="chip" onclick="setAdvisorPrompt('What are the risks of holding BTC right now given macro conditions?')">BTC macro risks</div>
+          <div class="chip" onclick="setAdvisorPrompt('Is this a good time to go long EUR/USD?')">EUR/USD timing</div>
+          <div class="chip" onclick="setAdvisorPrompt('What are the biggest risks to my current portfolio?')">Portfolio risk review</div>
+          <div class="chip" onclick="setAdvisorPrompt('Should I hedge my equity exposure before the next Fed meeting?')">Fed & equity hedge</div>
+          <div class="chip" onclick="setAdvisorPrompt('What impact could rising oil prices have on my commodities allocation?')">Oil price impact</div>
+        </div>
+      </div>
+      <div class="card mb">
+        <div class="section-title" style="margin-bottom:12px;">Ask the Advisor</div>
+        <div class="ai-prompt-wrap">
+          <textarea class="ai-input" id="advisor-input" rows="3" placeholder="Describe your investment decision or question... e.g. 'I want to open a long position on gold — what are the key risks?'"></textarea>
+          <button class="ai-send-btn" onclick="askAdvisor()">Analyse ↗</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <div class="ai-tag">🌍 World Events</div>
+          <div class="ai-tag">📊 Technical</div>
+          <div class="ai-tag">📉 Downside Risk</div>
+          <div class="ai-tag">✅ Upside Case</div>
+        </div>
+        <div class="ai-response" id="advisor-response">
+          <span class="ai-loading">Your AI advisor is ready. Ask about any investment decision and get a balanced analysis including upside potential, downside risks, and current world factors affecting the decision.</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:12px;">Market Context — Right Now</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">Fed Rate</div>
+            <div style="font-size:18px;font-family:var(--ff-mono);color:var(--amber)">5.25–5.50%</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">Hold — next decision Apr</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">US Inflation</div>
+            <div style="font-size:18px;font-family:var(--ff-mono);color:var(--amber)">3.2% CPI</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">Sticky — above 2% target</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">USD Index (DXY)</div>
+            <div style="font-size:18px;font-family:var(--ff-mono);color:var(--blue)">104.2</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">Strong — USD bullish</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">Gold (XAU)</div>
+            <div style="font-size:18px;font-family:var(--ff-mono);color:var(--gold2)">$2,340</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">Near all-time highs</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">BTC/USD</div>
+            <div style="font-size:18px;font-family:var(--ff-mono);color:var(--purple)">$67,800</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">Post-halving rally</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">VIX (Fear Index)</div>
+            <div style="font-size:18px;font-family:var(--ff-mono);color:var(--green)">14.8</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">Low — market calm</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GOALS ===== -->
+    <div class="page" id="page-goals">
+      <div class="page-header"><h1>Financial Goals</h1><p>Track your long-term wealth targets</p></div>
+      <div class="grid-2 mb">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Active Goals</div>
+          <div class="goal-item">
+            <div class="goal-header"><span class="goal-name">🎯 Net Worth $500K</span><span class="goal-amt">$284,670 / $500,000</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:57%;background:var(--gold)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">57% — Est. 2027 at current rate</div>
+          </div>
+          <div class="goal-item">
+            <div class="goal-header"><span class="goal-name">📈 Trading Fund $100K</span><span class="goal-amt">$48,240 / $100,000</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:48%;background:var(--blue)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">48% — Est. Q3 2025</div>
+          </div>
+          <div class="goal-item">
+            <div class="goal-header"><span class="goal-name">🏠 Property Reserve $80K</span><span class="goal-amt">$62,400 / $80,000</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:78%;background:var(--green)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">78% — Est. Q4 2024</div>
+          </div>
+          <div class="goal-item">
+            <div class="goal-header"><span class="goal-name">₿ Crypto Bag $50K</span><span class="goal-amt">$38,900 / $50,000</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:78%;background:var(--purple)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">78% — Est. End of 2024</div>
+          </div>
+          <div class="goal-item">
+            <div class="goal-header"><span class="goal-name">🏢 Business Capital $200K</span><span class="goal-amt">$50,290 / $200,000</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:25%;background:var(--teal)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px;">25% — Long term: 2028</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px;">Goals Progress Chart</div>
+          <div class="chart-wrap h300"><canvas id="goalsChart"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:14px;">Net Worth Projection</div>
+        <div class="chart-wrap h200"><canvas id="projectionChart"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end main -->
+</div><!-- end app -->
+
+<script>
+// Update date
+document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+
+// NAV
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  const titles = {dashboard:'Dashboard',portfolio:'Portfolio',accounts:'Accounts',analytics:'Analytics',risk:'Risk Calculator',health:'Health Score',advisor:'AI Advisor',goals:'Goals'};
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+  if(id==='analytics') initAnalyticsCharts();
+  if(id==='goals') initGoalsCharts();
+  if(id==='accounts') initAccountsChart();
+  if(id==='portfolio') initPortfolioChart();
+}
+
+// COLORS
+const C = {
+  gold:'#c9a84c',gold2:'#e8c97a',green:'#3ecf8e',red:'#e05858',blue:'#5b9cf6',
+  purple:'#9b7ff4',amber:'#f0b429',teal:'#2dd4bf',text2:'#a0a09c',border:'rgba(255,255,255,0.07)',
+  bg2:'#1a1a1d',bg3:'#222226'
+};
+
+const chartDefaults = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a1d',borderColor:'rgba(255,255,255,0.12)',borderWidth:1,titleColor:'#f0f0ee',bodyColor:'#a0a09c',padding:10}},
+  scales:{x:{grid:{color:C.border},ticks:{color:C.text2,font:{size:11}}},y:{grid:{color:C.border},ticks:{color:C.text2,font:{size:11}}}}
+};
+
+function mergeDeep(target,...sources){for(const s of sources){for(const k in s){if(s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k])){target[k]=target[k]||{};mergeDeep(target[k],s[k])}else target[k]=s[k]}}return target}
+
+// EQUITY CHART
+const equityData = {
+  '1M':{labels:['Mar 1','Mar 5','Mar 10','Mar 15','Mar 20','Mar 23'],data:[272000,275000,271000,278000,282000,284670]},
+  '3M':{labels:['Jan','Feb','Mar'],data:[262000,272000,284670]},
+  '1Y':{labels:['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'],data:[238000,241000,244000,240000,248000,255000,258000,262000,265000,268000,272000,284670]}
+};
+let equityChart;
+function initEquityChart(period='1M'){
+  const {labels,data}=equityData[period];
+  const ctx=document.getElementById('equityChart').getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,0,260);
+  grad.addColorStop(0,'rgba(201,168,76,0.3)');grad.addColorStop(1,'rgba(201,168,76,0.0)');
+  if(equityChart){equityChart.destroy();}
+  equityChart=new Chart(ctx,{type:'line',data:{labels,datasets:[{data,borderColor:C.gold,backgroundColor:grad,borderWidth:2,fill:true,tension:0.4,pointRadius:0,pointHoverRadius:4,pointHoverBackgroundColor:C.gold}]},options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'K'}}}})});
+}
+function setEquityCurve(p,el){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');
+  initEquityChart(p);
+}
+
+// ALLOC CHART
+function initAllocChart(){
+  new Chart(document.getElementById('allocChart').getContext('2d'),{
+    type:'doughnut',
+    data:{labels:['Stocks','Savings','Crypto','Forex','Metals','Business'],datasets:[{data:[34,22,16,14,10,4],backgroundColor:[C.blue,C.green,C.purple,C.gold,C.amber,C.red],borderWidth:0,spacing:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a1d',borderColor:'rgba(255,255,255,0.12)',borderWidth:1,titleColor:'#f0f0ee',bodyColor:'#a0a09c'}},cutout:'72%'}
+  });
+}
+
+// P&L CHART
+function initPLChart(){
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const data=[1200,-400,2100,800,1800,3200,-600,2400,1100,3800,-200,2930];
+  new Chart(document.getElementById('plChart').getContext('2d'),{
+    type:'bar',
+    data:{labels:months,datasets:[{data,backgroundColor:data.map(v=>v>=0?'rgba(62,207,142,0.7)':'rgba(224,88,88,0.7)'),borderRadius:4,borderSkipped:false}]},
+    options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>v>=0?'+$'+v:'−$'+Math.abs(v)}}}})
+  });
+}
+
+// RISK CALC
+function calculateRisk(){
+  const balance=parseFloat(document.getElementById('risk-balance').value)||10000;
+  const riskPct=parseFloat(document.getElementById('risk-pct').value)||1;
+  const entry=parseFloat(document.getElementById('risk-entry').value)||1;
+  const stop=parseFloat(document.getElementById('risk-stop').value)||0;
+  const tp=parseFloat(document.getElementById('risk-tp').value)||0;
+  const leverage=parseFloat(document.getElementById('risk-leverage').value)||1;
+  const market=document.getElementById('risk-market').value;
+
+  const riskAmt=balance*(riskPct/100);
+  const slPips=Math.abs(entry-stop);
+  const tpPips=Math.abs(tp-entry);
+  const rr=slPips>0?(tpPips/slPips).toFixed(2):0;
+
+  let posSize, unit;
+  if(market==='forex'){
+    const pipVal=0.0001;
+    posSize=(riskAmt/(slPips/pipVal*10)).toFixed(2);
+    unit='lots';
+  } else if(market==='stocks'){
+    posSize=Math.floor(riskAmt/slPips);
+    unit='shares';
+  } else if(market==='crypto'){
+    posSize=(riskAmt/slPips).toFixed(4);
+    unit='units';
+  } else {
+    posSize=(riskAmt/slPips).toFixed(4);
+    unit='units';
+  }
+
+  const margin=(parseFloat(posSize)*entry/leverage).toFixed(2);
+  const potProfit=(riskAmt*rr).toFixed(2);
+
+  document.getElementById('res-risk-amt').textContent='$'+riskAmt.toFixed(2);
+  document.getElementById('res-pos-size').textContent=posSize+' '+unit;
+  document.getElementById('res-sl-pips').textContent=slPips.toFixed(5);
+  document.getElementById('res-tp-pips').textContent=tpPips.toFixed(5);
+  document.getElementById('res-rr').textContent='1 : '+rr;
+  document.getElementById('res-profit').textContent='+$'+potProfit;
+  document.getElementById('res-margin').textContent='$'+margin;
+  document.getElementById('risk-results').style.display='block';
+
+  // Risk chart
+  const rc=document.getElementById('riskChart');
+  if(rc._chart){rc._chart.destroy();}
+  rc._chart=new Chart(rc.getContext('2d'),{
+    type:'bar',
+    data:{labels:['Risk','Potential Profit','Margin'],datasets:[{data:[riskAmt,parseFloat(potProfit),parseFloat(margin)],backgroundColor:[C.red,C.green,C.amber],borderRadius:6,borderSkipped:false}]},
+    options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>'$'+Math.round(v)}}}})
+  });
+}
+
+// ANALYTICS CHARTS
+let analyticsInited=false;
+function initAnalyticsCharts(){
+  if(analyticsInited)return; analyticsInited=true;
+  new Chart(document.getElementById('perfByMarket').getContext('2d'),{
+    type:'bar',
+    data:{labels:['Stocks','Crypto','Forex','Metals','Commodities','Business'],datasets:[{label:'P&L',data:[3200,4500,1800,640,280,820],backgroundColor:[C.blue,C.purple,C.gold,C.amber,C.teal,C.red],borderRadius:6,borderSkipped:false}]},
+    options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>'$'+v}}}})
+  });
+  const retData=[-2.1,-0.8,0.4,1.2,2.8,3.6,1.9,0.6,-1.4,4.2,2.1,-0.3];
+  new Chart(document.getElementById('returnDist').getContext('2d'),{
+    type:'bar',
+    data:{labels:['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'],datasets:[{data:retData,backgroundColor:retData.map(v=>v>=0?'rgba(62,207,142,0.7)':'rgba(224,88,88,0.7)'),borderRadius:4,borderSkipped:false}]},
+    options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>v+'%'}}}})
+  });
+  const ddData=[0,-0.4,-1.2,-0.8,-2.1,-3.2,-2.4,-1.8,-0.6,-1.4,-0.9,-3.2];
+  new Chart(document.getElementById('drawdownChart').getContext('2d'),{
+    type:'line',
+    data:{labels:['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'],datasets:[{data:ddData,borderColor:C.red,backgroundColor:'rgba(224,88,88,0.1)',fill:true,tension:0.4,pointRadius:0,borderWidth:1.5}]},
+    options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>v+'%'},max:0}}})
+  });
+}
+
+// GOALS CHARTS
+let goalsInited=false;
+function initGoalsCharts(){
+  if(goalsInited)return;goalsInited=true;
+  new Chart(document.getElementById('goalsChart').getContext('2d'),{
+    type:'bar',
+    data:{
+      labels:['Net Worth $500K','Trading $100K','Property $80K','Crypto $50K','Business $200K'],
+      datasets:[
+        {label:'Achieved',data:[284670,48240,62400,38900,50290],backgroundColor:[C.gold,C.blue,C.green,C.purple,C.teal],borderRadius:4,borderSkipped:false},
+        {label:'Remaining',data:[215330,51760,17600,11100,149710],backgroundColor:['rgba(201,168,76,0.15)','rgba(91,156,246,0.15)','rgba(62,207,142,0.15)','rgba(155,127,244,0.15)','rgba(45,212,191,0.15)'],borderRadius:4,borderSkipped:false}
+      ]
+    },
+    options:mergeDeep({},chartDefaults,{indexAxis:'y',scales:{x:{ticks:{callback:v=>'$'+Math.round(v/1000)+'K'},stacked:true},y:{stacked:true}},plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a1d',borderColor:'rgba(255,255,255,0.12)',borderWidth:1,titleColor:'#f0f0ee',bodyColor:'#a0a09c'}}})
+  });
+  const years=['2024','2025','2026','2027','2028'];
+  new Chart(document.getElementById('projectionChart').getContext('2d'),{
+    type:'line',
+    data:{labels:years,datasets:[
+      {label:'Conservative',data:[310000,345000,385000,430000,480000],borderColor:C.text2,borderDash:[4,4],tension:0.4,pointRadius:0,fill:false,borderWidth:1.5},
+      {label:'Target',data:[310000,360000,420000,490000,560000],borderColor:C.gold,tension:0.4,pointRadius:0,fill:false,borderWidth:2},
+      {label:'Optimistic',data:[310000,380000,460000,560000,680000],borderColor:C.green,borderDash:[2,2],tension:0.4,pointRadius:0,fill:false,borderWidth:1.5}
+    ]},
+    options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'K'}}},plugins:{legend:{display:true,labels:{color:C.text2,boxWidth:20,font:{size:11}}}}})
+  });
+}
+
+// ACCOUNTS CHART
+let accountsInited=false;
+function initAccountsChart(){
+  if(accountsInited)return;accountsInited=true;
+  const months=['Oct','Nov','Dec','Jan','Feb','Mar'];
+  new Chart(document.getElementById('accountsChart').getContext('2d'),{
+    type:'line',
+    data:{labels:months,datasets:[
+      {label:'Stocks',data:[41000,43000,44200,45000,46800,48240],borderColor:C.blue,tension:0.4,pointRadius:0,fill:false,borderWidth:1.5},
+      {label:'Savings',data:[58000,59200,60100,61000,61800,62400],borderColor:C.green,tension:0.4,pointRadius:0,fill:false,borderWidth:1.5},
+      {label:'Crypto',data:[24000,28000,32000,34000,37000,38900],borderColor:C.purple,tension:0.4,pointRadius:0,fill:false,borderWidth:1.5},
+      {label:'Forex',data:[19000,20200,20800,21200,21900,22180],borderColor:C.gold,tension:0.4,pointRadius:0,fill:false,borderWidth:1.5},
+      {label:'Metals',data:[17200,17800,18200,18100,18400,18560],borderColor:C.amber,tension:0.4,pointRadius:0,fill:false,borderWidth:1.5}
+    ]},
+    options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'K'}}},plugins:{legend:{display:true,labels:{color:C.text2,boxWidth:16,font:{size:11}}}}})
+  });
+}
+
+// PORTFOLIO CHART
+let portfolioInited=false;
+function initPortfolioChart(){
+  if(portfolioInited)return;portfolioInited=true;
+  const months=['Oct','Nov','Dec','Jan','Feb','Mar'];
+  const grad=document.getElementById('portfolioChart').getContext('2d').createLinearGradient(0,0,0,300);
+  grad.addColorStop(0,'rgba(201,168,76,0.25)');grad.addColorStop(1,'rgba(201,168,76,0.0)');
+  new Chart(document.getElementById('portfolioChart').getContext('2d'),{
+    type:'line',
+    data:{labels:months,datasets:[{label:'Total Portfolio',data:[245000,256000,263000,266000,274000,284670],borderColor:C.gold,backgroundColor:grad,fill:true,tension:0.4,pointRadius:0,borderWidth:2}]},
+    options:mergeDeep({},chartDefaults,{scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'K'}}}})
+  });
+}
+
+// AI ADVISOR
+function setAdvisorPrompt(text){
+  document.getElementById('advisor-input').value=text;
+}
+
+async function askAdvisor(){
+  const input=document.getElementById('advisor-input').value.trim();
+  if(!input)return;
+  const respEl=document.getElementById('advisor-response');
+  respEl.innerHTML='<span class="ai-loading pulsing">Analysing market conditions and your portfolio...</span>';
+
+  const systemPrompt=`You are APEX AI, an expert financial advisor embedded in a personal finance command center. The user has the following portfolio context:
+- Net Worth: $284,670
+- Accounts: Stocks/Equity ($48,240), Forex ($22,180), Crypto ($38,900), Metals ($18,560), Savings ($62,400), Investment Fund ($44,100), Business accounts ($50,290)
+- Asset allocation: Stocks 34%, Savings 22%, Crypto 16%, Forex 14%, Metals 10%, Business 4%
+- Current P&L YTD: +$18,430 (+6.92%)
+- Portfolio health score: 74/100
+- Max drawdown: 3.2%
+- Sharpe ratio: 1.42
+- Win rate: 68.4%
+- Based in Zambia (ZMW currency exposure, also USD, ZAR)
+
+When answering, structure your response with:
+1. **Quick Verdict** (1 sentence — bullish/bearish/neutral on the decision)
+2. **Upside Case** (2-3 bullet points of positive factors)
+3. **Downside Risks** (2-3 bullet points of risks, including current world/macro factors)
+4. **Recommendation** (1-2 sentences of specific, actionable advice tailored to this portfolio)
+
+Keep it concise, direct, and professional. Use $ figures where helpful. Reference real current macro conditions like Fed rates, DXY strength, inflation, geopolitical tensions where relevant.`;
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:systemPrompt,
+        messages:[{role:'user',content:input}]
+      })
+    });
+    const data=await res.json();
+    const text=data.content?.map(c=>c.text||'').join('');
+    if(text){
+      // Render markdown-like formatting
+      const formatted=text
+        .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+        .replace(/\n• /g,'<br>• ')
+        .replace(/\n(\d+)\./g,'<br>$1.')
+        .replace(/\n/g,'<br>');
+      respEl.innerHTML=formatted;
+    } else {
+      respEl.innerHTML='<span style="color:var(--red)">Unable to get a response. Please check your API connection.</span>';
+    }
+  } catch(e) {
+    respEl.innerHTML='<span style="color:var(--red)">Analysis unavailable — API connection required. In a live deployment, your AI advisor analyses world events, macro data, and your portfolio to give personalised investment guidance.</span>';
+  }
+}
+
+// Enter key on advisor
+document.getElementById('advisor-input').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askAdvisor();}
+});
+
+// INIT
+initEquityChart('1M');
+initAllocChart();
+initPLChart();
+</script>
+</body>
+</html>
